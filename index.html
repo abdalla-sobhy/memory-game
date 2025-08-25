@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Memory Game</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #f7f7f7;
+    }
+    h1 { margin: 10px; }
+    #game {
+      display: grid;
+      grid-template-columns: repeat(4, 100px);
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .card {
+      width: 100px;
+      height: 100px;
+      background: #333;
+      color: white;
+      font-size: 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border-radius: 8px;
+    }
+    .card.matched {
+      background: #4CAF50;
+      cursor: default;
+    }
+    .hidden {
+      background: #ccc;
+      color: transparent;
+    }
+    #info {
+      margin-top: 15px;
+    }
+    #result {
+      margin-top: 20px;
+      font-size: 1.2rem;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>Memory Game</h1>
+  <div id="timer">Time left: 05:00</div>
+  <div id="moves">Moves: 0</div>
+  <div id="game"></div>
+  <div id="result"></div>
+  <button id="playAgain" style="display:none; margin-top:10px;">Play Again</button>
+  
+  <script>
+    const totalTime = 5 * 60;
+    const symbols = ["🍎","🍌","🍇","🍒","🍊","🥝","🍍","🍉"];
+    let gameSymbols = [...symbols, ...symbols];
+    
+    let firstCard = null;
+    let lockBoard = false;
+    let moves = 0;
+    let matches = 0;
+    let timer = totalTime;
+    let timerInterval;
+
+    const gameContainer = document.getElementById("game");
+    const movesDisplay = document.getElementById("moves");
+    const timerDisplay = document.getElementById("timer");
+    const resultDisplay = document.getElementById("result");
+
+    function shuffle(array) {
+      return array.sort(() => Math.random() - 0.5);
+    }
+
+    function startGame() {
+      shuffle(gameSymbols);
+      gameSymbols.forEach(sym => {
+        const card = document.createElement("div");
+        card.classList.add("card", "hidden");
+        card.textContent = sym;
+        card.addEventListener("click", () => flipCard(card));
+        gameContainer.appendChild(card);
+      });
+      startTimer();
+    }
+
+    function flipCard(card) {
+      if (lockBoard || !card.classList.contains("hidden")) return;
+
+      card.classList.remove("hidden");
+      if (!firstCard) {
+        firstCard = card;
+      } else {
+        moves++;
+        movesDisplay.textContent = `Moves: ${moves}`;
+        checkMatch(card);
+      }
+    }
+
+    function checkMatch(secondCard) {
+      if (firstCard.textContent === secondCard.textContent) {
+        firstCard.classList.add("matched");
+        secondCard.classList.add("matched");
+        matches++;
+        if (matches === symbols.length) {
+          endGame("You matched all pairs!");
+        }
+        firstCard = null;
+      } else {
+        lockBoard = true;
+        setTimeout(() => {
+          firstCard.classList.add("hidden");
+          secondCard.classList.add("hidden");
+          firstCard = null;
+          lockBoard = false;
+        }, 800);
+      }
+    }
+
+    function startTimer() {
+      timerInterval = setInterval(() => {
+        timer--;
+        let minutes = String(Math.floor(timer / 60)).padStart(2, "0");
+        let seconds = String(timer % 60).padStart(2, "0");
+        timerDisplay.textContent = `Time left: ${minutes}:${seconds}`;
+
+        if (timer <= 0) {
+          clearInterval(timerInterval);
+          endGame("Time is up!");
+        }
+      }, 1000);
+    }
+
+    function endGame(message) {
+      clearInterval(timerInterval);
+      document.querySelectorAll(".card").forEach(c => c.style.pointerEvents = "none");
+      const minMoves = symbols.length;
+      let stars = 5;
+      if (moves > minMoves) {
+        stars = Math.max(1, 5 - Math.floor((moves - minMoves) / 2));
+      }
+      resultDisplay.innerHTML = `${message}<br>Final Moves: ${moves}<br>⭐ Rating: ${"★".repeat(stars)}${"☆".repeat(5-stars)}`;
+      document.getElementById("playAgain").style.display = "inline-block";
+      document.getElementById("playAgain").addEventListener("click", () => {
+  location.reload();
+});
+    }
+
+    startGame();
+  </script>
+</body>
+</html>
